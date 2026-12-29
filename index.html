@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚠ INTRUSION DÉTECTÉE</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    font-family: 'Courier New', monospace;
+    color: #fff;
+  }
+
+  #matrix { position: fixed; inset: 0; z-index: 0; }
+
+  #flash {
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 100;
+  }
+  #flash.active { animation: flash 0.8s ease-out; }
+  @keyframes flash {
+    0%   { opacity: 0; }
+    15%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* ===== PANNEAU ATTAQUE ===== */
+  #attack {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  #attack.active {
+    opacity: 1;
+    animation: attackPulse 1s infinite;
+  }
+  @keyframes attackPulse {
+    0%, 100% { background: radial-gradient(circle, rgba(255,0,0,0.15), rgba(0,0,0,0.9)); }
+    50%      { background: radial-gradient(circle, rgba(255,0,0,0.28), rgba(0,0,0,0.9)); }
+  }
+
+  .attack-header {
+    font-size: clamp(24px, 6vw, 56px);
+    font-weight: bold;
+    color: #ff2e2e;
+    text-shadow: 0 0 20px #ff2e2e, 0 0 40px #ff2e2e;
+    letter-spacing: 4px;
+    animation: glitch 0.3s infinite;
+    text-align: center;
+  }
+  @keyframes glitch {
+    0%   { transform: translate(0); }
+    20%  { transform: translate(-3px, 2px); }
+    40%  { transform: translate(-3px, -2px); }
+    60%  { transform: translate(3px, 2px); }
+    80%  { transform: translate(3px, -2px); }
+    100% { transform: translate(0); }
+  }
+
+  .attack-sub {
+    color: #ff6b6b;
+    font-size: 13px;
+    margin-top: 12px;
+    letter-spacing: 2px;
+    text-align: center;
+  }
+
+  .countdown-wrap {
+    margin-top: 26px;
+    width: 100%;
+    max-width: 500px;
+    text-align: center;
+  }
+  .countdown-label {
+    font-size: 11px;
+    color: #ff6b6b;
+    letter-spacing: 3px;
+    margin-bottom: 4px;
+  }
+  .countdown {
+    font-size: 76px;
+    font-weight: bold;
+    color: #ff2e2e;
+    text-shadow: 0 0 20px #ff2e2e;
+    line-height: 1;
+    transition: color 0.3s, text-shadow 0.3s;
+  }
+  .progress-bar {
+    margin-top: 12px;
+    height: 8px;
+    background: rgba(255,0,0,0.2);
+    border: 1px solid rgba(255,0,0,0.5);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ff2e2e, #ff6b6b);
+    box-shadow: 0 0 12px #ff2e2e;
+    transition: width 0.3s linear;
+  }
+
+  .stolen-label {
+    margin-top: 22px;
+    font-size: 12px;
+    color: #ff6b6b;
+    letter-spacing: 2px;
+    width: 100%;
+    max-width: 500px;
+  }
+  .stolen-list {
+    margin-top: 8px;
+    width: 100%;
+    max-width: 500px;
+    height: 180px;
+    overflow: hidden;
+    background: rgba(0,0,0,0.7);
+    border: 1px solid rgba(255,0,0,0.3);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 11px;
+    line-height: 1.7;
+  }
+  .stolen-line {
+    color: #ccc;
+    animation: slideIn 0.25s ease-out;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stolen-line .x   { color: #ff2e2e; font-weight: bold; }
+  .stolen-line .tag { color: #ff6b6b; font-size: 10px; float: right; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-12px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .blink { animation: blink 0.6s infinite; }
+  @keyframes blink { 50% { opacity: 0.2; } }
+
+  /* ===== RÉVÉLATION ===== */
+  #reveal {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s;
+    text-align: center;
+  }
+  #reveal.active { opacity: 1; pointer-events: auto; }
+
+  .reveal-emoji {
+    font-size: clamp(50px, 12vw, 100px);
+    margin-bottom: 8px;
+    animation: bounce 1.5s ease-in-out infinite;
+    filter: drop-shadow(0 0 25px gold);
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0) rotate(-5deg); }
+    50%      { transform: translateY(-15px) rotate(5deg); }
+  }
+
+  .reveal-title {
+    font-size: clamp(22px, 5vw, 44px);
+    font-weight: bold;
+    background: linear-gradient(90deg, #22d3ee, #a78bfa, #fbbf24, #22d3ee);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shine 3s linear infinite;
+    letter-spacing: 2px;
+    line-height: 1.2;
+  }
+  @keyframes shine { to { background-position: 200% center; } }
+
+  .reveal-year {
+    font-size: clamp(44px, 11vw, 84px);
+    font-weight: bold;
+    color: #fbbf24;
+    text-shadow: 0 0 30px #fbbf24, 0 0 70px rgba(251,191,36,0.5);
+    margin: 6px 0 20px;
+    letter-spacing: 8px;
+  }
+
+  .reveal-text {
+    font-size: clamp(13px, 2vw, 16px);
+    color: #e5e7eb;
+    line-height: 1.9;
+    max-width: 600px;
+    margin: 6px 0;
+  }
+  .reveal-text.highlight {
+    color: #22d3ee;
+    font-weight: bold;
+    margin-top: 22px;
+  }
+  .ethical {
+    color: #a78bfa;
+    text-shadow: 0 0 15px #a78bfa;
+    font-weight: bold;
+    letter-spacing: 1px;
+  }
+  .wink {
+    display: inline-block;
+    animation: winkAnim 2s infinite;
+  }
+  @keyframes winkAnim {
+    0%, 40%, 100% { transform: scale(1); }
+    45%, 55%      { transform: scale(1.4) rotate(-8deg); }
+  }
+
+  .reveal-fake {
+    margin-top: 28px;
+    font-size: 12px;
+    color: #9ca3af;
+    border: 1px solid #1f2937;
+    padding: 8px 16px;
+    border-radius: 20px;
+    background: rgba(17, 24, 39, 0.8);
+  }
+
+  .confetti {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+    z-index: 30;
+  }
+
+  @media (max-width: 600px) {
+    .stolen-list { height: 120px; font-size: 10px; }
+    .countdown   { font-size: 54px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+<div id="flash"></div>
+
+<!-- ===== ATTAQUE ===== -->
+<div id="attack">
+  <div class="attack-header">
+    <span class="blink">●</span> INTRUSION DÉTECTÉE <span class="blink">●</span>
+  </div>
+  <div class="attack-sub">⚠ Attaque en cours — vos données sont compromises ⚠</div>
+
+  <div class="countdown-wrap">
+    <div class="countdown-label">TEMPS AVANT EXFILTRATION COMPLÈTE</div>
+    <div class="countdown" id="countdown">10</div>
+    <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+  </div>
+
+  <div class="stolen-label">📁 FICHIERS EXFILTRÉS</div>
+  <div class="stolen-list" id="files"></div>
+</div>
+
+<!-- ===== RÉVÉLATION ===== -->
+<div id="reveal">
+  <div class="reveal-emoji">🎉</div>
+  <h1 class="reveal-title">Bonne et Heureuse Année</h1>
+  <div class="reveal-year">2027</div>
+
+  <p class="reveal-text">
+    Le groupe est en pause pour le moment.<br>
+    On se retrouve pendant les vacances.
+  </p>
+
+  <p class="reveal-text highlight">
+    Restez toujours motivés —<br>
+    on continue le hacking…<br>
+    mais de manière <span class="ethical">ÉTHIQUE</span> <span class="wink">😉</span>
+  </p>
+
+  <div class="reveal-fake">🛡️ Rassurez-vous : cette attaque était 100% fictive</div>
+</div>
+
+<script>
+  // ===== MATRIX RAIN =====
+  const canvas = document.getElementById('matrix');
+  const ctx = canvas.getContext('2d');
+
+  function resize() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const chars    = 'アイウエオカキクケコサシスセソ01<>{}[]/*#$@!?';
+  const fontSize = 16;
+  let columns = Math.floor(canvas.width / fontSize);
+  let drops   = Array(columns).fill(1);
+
+  function drawMatrix() {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.06)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.7)';
+    ctx.font = fontSize + 'px monospace';
+
+    for (let i = 0; i < drops.length; i++) {
+      const char = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillText(char, i * fontSize, drops[i] * fontSize);
+      if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    }
+  }
+  setInterval(drawMatrix, 50);
+
+  // ===== SIMULATION ATTAQUE =====
+  const attackEl   = document.getElementById('attack');
+  const revealEl   = document.getElementById('reveal');
+  const flashEl    = document.getElementById('flash');
+  const countdownEl = document.getElementById('countdown');
+  const progressEl = document.getElementById('progress');
+  const filesEl    = document.getElementById('files');
+
+  const fakeFiles = [
+    '/home/dev/.ssh/id_rsa',
+    '/var/backups/database.sql',
+    '/etc/shadow',
+    '/home/dev/.env',
+    '/var/www/config.php',
+    '/home/dev/.aws/credentials',
+    '/var/log/auth.log',
+    '/home/dev/secrets.key',
+    '/opt/backup/mysql_dump.sql',
+    '/home/dev/.git-credentials',
+    '/etc/passwd',
+    '/home/dev/.bash_history',
+    '/var/backups/users.csv',
+    '/home/dev/private_key.pem',
+    '/etc/ssl/private/server.key',
+    '/home/dev/tokens.json',
+    '/var/db/production.sqlite',
+    '/home/dev/api_keys.txt',
+    '/etc/nginx/nginx.conf',
+    '/home/dev/backup_2024.zip',
+    '/var/backups/emails.mbox',
+    '/home/dev/clients.db',
+    '/etc/hosts',
+    '/home/dev/wallet.dat',
+    '/var/log/nginx/access.log',
+    '/home/dev/admin_passwords.txt',
+    '/opt/data/clients.sql',
+    '/home/dev/.docker/config.json',
+    '/etc/kubernetes/admin.conf',
+    '/home/dev/master.key'
+  ];
+
+  function startAttack() {
+    attackEl.classList.add('active');
+
+    // Stream des faux fichiers
+    let fileIndex = 0;
+    const fileTimer = setInterval(() => {
+      if (fileIndex >= fakeFiles.length) {
+        clearInterval(fileTimer);
+        const end = document.createElement('div');
+        end.className = 'stolen-line';
+        end.style.color = '#ff2e2e';
+        end.style.fontWeight = 'bold';
+        end.textContent = '⚠ EXFILTRATION TERMINÉE';
+        filesEl.appendChild(end);
+        return;
+      }
+      const line = document.createElement('div');
+      line.className = 'stolen-line';
+      line.innerHTML = `<span class="x">✖</span> ${fakeFiles[fileIndex]} <span class="tag">EXFILTRATED</span>`;
+      filesEl.appendChild(line);
+      filesEl.scrollTop = filesEl.scrollHeight;
+      fileIndex++;
+    }, 250);
+
+    // Compte à rebours + barre
+    let timeLeft = 10;
+    const timer = setInterval(() => {
+      timeLeft--;
+      countdownEl.textContent = timeLeft;
+      progressEl.style.width = ((10 - timeLeft) / 10 * 100) + '%';
+
+      if (timeLeft <= 3 && timeLeft > 0) {
+        countdownEl.style.color = '#ff0000';
+        countdownEl.style.textShadow = '0 0 40px #ff0000, 0 0 80px #ff0000';
+      }
+
+      if (timeLeft <= 0) {
+        clearInterval(timer);
+        clearInterval(fileTimer);
+        revealAfterAttack();
+      }
+    }, 1000);
+  }
+
+  function revealAfterAttack() {
+    flashEl.classList.add('active');
+    setTimeout(() => {
+      attackEl.classList.remove('active');
+      revealEl.classList.add('active');
+      startConfetti();
+    }, 280);
+  }
+
+  function startConfetti() {
+    const colors = ['#22d3ee', '#a78bfa', '#fbbf24', '#f472b6', '#34d399', '#ffffff'];
+
+    function createConfetti() {
+      const el = document.createElement('div');
+      el.className = 'confetti';
+      el.style.background = colors[Math.floor(Math.random() * colors.length)];
+      el.style.left = Math.random() * 100 + 'vw';
+      el.style.top = '-20px';
+      el.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+      document.body.appendChild(el);
+
+      const duration = 3000 + Math.random() * 3000;
+      const drift    = (Math.random() - 0.5) * 300;
+
+      el.animate([
+        { transform: 'translateY(0) translateX(0) rotate(0deg)', opacity: 1 },
+        { transform: `translateY(110vh) translateX(${drift}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }
+      ], { duration, easing: 'linear' }).onfinish = () => el.remove();
+    }
+
+    // Rafale initiale
+    for (let i = 0; i < 40; i++) setTimeout(createConfetti, i * 50);
+
+    // Pluie continue
+    setInterval(() => {
+      for (let i = 0; i < 3; i++) setTimeout(createConfetti, i * 100);
+    }, 800);
+  }
+
+  // Lancement
+  setTimeout(startAttack, 500);
+</script>
+</body>
+</html>
